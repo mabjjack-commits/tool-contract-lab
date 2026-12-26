@@ -61,9 +61,9 @@ def inspect(node, path, unknown, depth=1):
     require(isinstance(node, dict), "Expected schema object", path)
     t = node.get("type")
     if "type" not in node or isinstance(t, list):
-        unknown("missing_or_union_type", path + "/type")
-        for key in sorted(node.keys() & {"$ref", "anyOf", "oneOf", "allOf", "not"}):
+        for key in sorted(node.keys() & {"$ref", "$dynamicRef", "anyOf", "oneOf", "allOf", "not"}):
             unknown("unsupported_keyword", pointer(path, key))
+        unknown("missing_or_union_type", path + "/type")
         return
     require(isinstance(t, str) and t in KEYWORDS, "Invalid type", path + "/type")
     for key in sorted(node.keys() - {"type", "enum"} - KEYWORDS[t]):
