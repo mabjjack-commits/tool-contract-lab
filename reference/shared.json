@@ -1,0 +1,164 @@
+{
+  "integer": {
+    "schema": "{\"type\":\"integer\"}",
+    "valid": [
+      "-0.0",
+      "1.0",
+      "1e999",
+      "9007199254740993",
+      "999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"
+    ],
+    "invalid": [
+      "true",
+      "null",
+      "\"2\"",
+      "3.14",
+      "1e-999",
+      "1.0000000000000000000000000001"
+    ]
+  },
+  "number-enum": {
+    "schema": "{\"type\":\"number\",\"enum\":[0,1,0.3,9007199254740993]}",
+    "valid": [
+      "1.00",
+      "0.30",
+      "-0.00",
+      "9007199254740993.0"
+    ],
+    "invalid": [
+      "true",
+      "false",
+      "0.30000000000000001",
+      "9007199254740992"
+    ]
+  },
+  "narrow": {
+    "schema": "{\"type\":\"number\",\"minimum\":0.1,\"maximum\":0.1000000000000000000000000001}",
+    "valid": [
+      "0.1000",
+      "0.1000000000000000000000000001"
+    ],
+    "invalid": [
+      "0.0999999999999999999999999999",
+      "0.1000000000000000000000000002",
+      "true"
+    ]
+  },
+  "beyond-53-bits": {
+    "schema": "{\"type\":\"integer\",\"minimum\":9007199254740993,\"maximum\":9007199254740994}",
+    "valid": [
+      "9007199254740993.0",
+      "9007199254740994"
+    ],
+    "invalid": [
+      "9007199254740992",
+      "9007199254740995"
+    ]
+  },
+  "underflow": {
+    "schema": "{\"type\":\"number\",\"minimum\":1e-999,\"maximum\":2e-999}",
+    "valid": [
+      "1e-999",
+      "2e-999"
+    ],
+    "invalid": [
+      "0",
+      "3e-999"
+    ]
+  },
+  "overflow": {
+    "schema": "{\"type\":\"number\",\"maximum\":1e999}",
+    "valid": [
+      "-1e999",
+      "1e999",
+      "999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"
+    ],
+    "invalid": [
+      "9e999"
+    ]
+  },
+  "boolean": {
+    "schema": "{\"type\":\"boolean\",\"enum\":[true]}",
+    "valid": [
+      "true"
+    ],
+    "invalid": [
+      "1",
+      "0",
+      "null",
+      "false",
+      "\"true\""
+    ]
+  },
+  "null": {
+    "schema": "{\"type\":\"null\",\"enum\":[null]}",
+    "valid": [
+      "null"
+    ],
+    "invalid": [
+      "0",
+      "false",
+      "\"\"",
+      "{}",
+      "[]"
+    ]
+  },
+  "code-points": {
+    "schema": "{\"type\":\"string\",\"minLength\":1,\"maxLength\":1}",
+    "valid": [
+      "\"\\u00e9\"",
+      "\"\\ud83c\\udf31\"",
+      "\"\\u0000\""
+    ],
+    "invalid": [
+      "\"\"",
+      "\"e\\u0301\"",
+      "\"\\ud83c\\udde8\\ud83c\\udde6\"",
+      "\"\\ud83d\\udc69\\u200d\\ud83d\\udd2c\"",
+      "1"
+    ]
+  },
+  "array": {
+    "schema": "{\"type\":\"array\",\"minItems\":1,\"maxItems\":2,\"items\":{\"type\":\"integer\",\"minimum\":-0.5,\"maximum\":2.1}}",
+    "valid": [
+      "[1,2]",
+      "[0]",
+      "[2.0]"
+    ],
+    "invalid": [
+      "[]",
+      "[-1]",
+      "[0,1,2]",
+      "[true]",
+      "[1.1]",
+      "null"
+    ]
+  },
+  "closed-object": {
+    "schema": "{\"type\":\"object\",\"properties\":{\"a/b~\":{\"type\":\"array\",\"items\":{\"type\":\"boolean\"}},\"\":{\"type\":\"null\"}},\"additionalProperties\":false,\"required\":[\"a/b~\"]}",
+    "valid": [
+      "{\"a/b~\":[]}",
+      "{\"a/b~\":[false],\"\":null}"
+    ],
+    "invalid": [
+      "{}",
+      "{\"a/b~\":[1]}",
+      "{\"a/b~\":[],\"extra\":1}",
+      "{\"a/b~\":null}",
+      "[]"
+    ]
+  },
+  "open-object": {
+    "schema": "{\"type\":\"object\",\"properties\":{\"color\":{\"type\":\"string\",\"enum\":[\"red\",\"blue\"],\"minLength\":4}}}",
+    "valid": [
+      "{}",
+      "{\"other\":[null]}",
+      "{\"color\":\"blue\"}"
+    ],
+    "invalid": [
+      "{\"color\":\"red\"}",
+      "{\"color\":\"green\"}",
+      "{\"color\":false}"
+    ]
+  }
+}

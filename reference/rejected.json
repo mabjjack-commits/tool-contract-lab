@@ -1,0 +1,31 @@
+{
+  "invalid": {
+    "bad-type": "{\"type\":\"wrong\"}",
+    "required-text": "{\"type\":\"object\",\"required\":\"x\"}",
+    "repeated-required-name": "{\"type\":\"object\",\"properties\":{\"a\":{\"type\":\"string\"}},\"required\":[\"a\",\"a\"]}",
+    "minimum-text": "{\"type\":\"number\",\"minimum\":\"1\"}",
+    "negative-count": "{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":-1}",
+    "fractional-length": "{\"type\":\"string\",\"maxLength\":1.25}",
+    "enum-scalar": "{\"type\":\"integer\",\"enum\":1}",
+    "extra-number": "{\"type\":\"object\",\"additionalProperties\":0}"
+  },
+  "unsupported": {
+    "boolean-schema": "true",
+    "union": "{\"type\":[\"null\",\"string\"]}",
+    "untyped-items": "{\"type\":\"array\"}",
+    "format": "{\"type\":\"string\",\"format\":\"email\"}",
+    "pattern": "{\"type\":\"string\",\"pattern\":\"^blue$\"}",
+    "nested-multiple": "{\"type\":\"object\",\"properties\":{\"opt\":{\"type\":\"integer\",\"multipleOf\":2}}}",
+    "dialect-tag": "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\"}"
+  },
+  "stricter": {
+    "undeclared-required": "{\"type\":\"object\",\"required\":[\"a\"]}",
+    "empty-interval": "{\"type\":\"number\",\"minimum\":2,\"maximum\":1}",
+    "repeated-number": "{\"type\":\"number\",\"enum\":[1,1.0]}",
+    "mixed-enum": "{\"type\":\"integer\",\"enum\":[true,1]}"
+  },
+  "limit": {
+    "exponent-limit": "{\"type\":\"number\",\"minimum\":1e-1000}",
+    "token-limit": "{\"type\":\"number\",\"maximum\":9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999}"
+  }
+}

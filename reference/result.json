@@ -1,0 +1,50 @@
+{
+  "cli": "tool-contract-lab 0.2.2",
+  "email_abc": {
+    "default": true,
+    "format_checker": false
+  },
+  "fixtures_sha256": {
+    "rejected.json": "02afb463dbcd4122c149d183cce32f9d8a434e12684288156e2c9acd7487005b",
+    "shared.json": "4a61b8f124bfd959e3b5e03efd08532f985bbd8c9dc1dc378d41b2f7d8a419a9"
+  },
+  "misuse_rejected": 8,
+  "packages": {
+    "attrs": "26.1.0",
+    "jsonschema": "4.26.0",
+    "jsonschema-specifications": "2025.9.1",
+    "referencing": "0.37.0",
+    "rpds-py": "2026.12.2",
+    "typing_extensions": "4.16.0"
+  },
+  "raw_decimal_1_0_as_integer": false,
+  "rejected": {
+    "invalid": 8,
+    "limit": 2,
+    "stricter": 4,
+    "unsupported": 7
+  },
+  "scope": "shared synthetic inputs only",
+  "shared": {
+    "default_loads_disagreements": [
+      "integer.valid.3",
+      "integer.invalid.5",
+      "integer.invalid.6",
+      "number-enum.valid.4",
+      "number-enum.invalid.3",
+      "narrow.invalid.1",
+      "narrow.invalid.2",
+      "beyond-53-bits.valid.1",
+      "underflow.invalid.1",
+      "underflow.invalid.2",
+      "overflow.invalid.1"
+    ],
+    "exact_agreements": 78,
+    "instances": 78,
+    "invalid": 47,
+    "inverted_labels_checked": 78,
+    "schemas": 12,
+    "valid": 31
+  },
+  "validator": "Draft202012Validator"
+}
