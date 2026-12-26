@@ -1,0 +1,24 @@
+[
+  {
+    "id": "max",
+    "tool": "reel_cut",
+    "side": "input",
+    "value": {
+      "length_mm": 120.5,
+      "grade": "linen",
+      "title": "A1"
+    }
+  },
+  {
+    "id": "made",
+    "tool": "reel_cut",
+    "side": "output",
+    "value": {
+      "ok": true,
+      "cuts": [
+        1,
+        2
+      ]
+    }
+  }
+]
