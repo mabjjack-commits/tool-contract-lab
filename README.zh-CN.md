@@ -22,7 +22,7 @@ cases=8  baseline_mismatches=0  broken=3  newly_accepted=1  unknown_cases=0  pot
 
 3 条旧正例失效，1 条旧负例被放行。另有 4 处静态风险，可能与前面的实测变化重叠。可根据样例 ID 和字段路径定位问题，再决定修改契约还是调整 Agent。
 
-如有本地 wheel，可在虚拟环境里执行 `python3 -m pip install --no-index --no-deps path/to/tool_contract_lab-0.2.0-py3-none-any.whl`。之后可将下文的 `python3 -m tool_contract_lab` 换成 `tool-contract-lab`。离线构建需预装 pip、setuptools 58+ 和 wheel。运行测试只需 Python。
+如有本地 wheel，可在虚拟环境里执行 `python3 -m pip install --no-index --no-deps path/to/tool_contract_lab-0.2.1-py3-none-any.whl`。之后可将下文的 `python3 -m tool_contract_lab` 换成 `tool-contract-lab`。离线构建需预装 pip、setuptools 58+ 和 wheel。运行测试只需 Python。
 
 ```sh
 python3 -m pip wheel --no-index --no-build-isolation --no-deps -w dist .

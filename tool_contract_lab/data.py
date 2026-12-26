@@ -11,6 +11,7 @@ MAX_DEPTH = 48
 MAX_NODES = 20000
 MAX_STRING = 8192
 MAX_KEY = 128
+MAX_NUMBER_CHARS = 96
 
 
 class Problem(Exception):
@@ -33,8 +34,8 @@ def _object(pairs):
 
 
 def _number(token):
-    if len(token) > 96:
-        raise Problem("number_limit", "Number exceeds 96 characters")
+    if len(token) > MAX_NUMBER_CHARS:
+        raise Problem("number_limit", f"Number exceeds {MAX_NUMBER_CHARS} characters")
     try:
         value = Decimal(token)
     except InvalidOperation:
@@ -149,7 +150,16 @@ def canonical(value, *, normalize=True):
     if isinstance(value, list):
         return "[" + ",".join(canonical(v, normalize=normalize) for v in value) + "]"
     if isinstance(value, Decimal):
-        return decimal_text(value) if normalize else str(value)
+        if normalize:
+            return decimal_text(value)
+        text = str(value)
+        if len(text) <= MAX_NUMBER_CHARS:
+            return text
+        # Scientific notation may add a decimal point, a plus sign and a
+        # longer exponent. Preserve the tuple, including coefficient zeros.
+        sign, digits, exponent = value.as_tuple()
+        coefficient = ("-" if sign else "") + "".join(map(str, digits))
+        return coefficient + (f"e{exponent}" if exponent else "")
     return json.dumps(value, ensure_ascii=True, allow_nan=False)
 
 
