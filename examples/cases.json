@@ -1,0 +1,10 @@
+[
+  {"id":"small", "tool":"tray.plan", "side":"input", "value":{"crop":"mint","cells":1,"label":"绿🌱"}},
+  {"id":"sage", "tool":"tray.plan", "side":"input", "value":{"crop":"sage","cells":12}},
+  {"id":"full", "tool":"tray.plan", "side":"input", "value":{"crop":"basil","cells":24}},
+  {"id":"empty", "tool":"tray.plan", "side":"input", "value":{"crop":"mint","cells":0}, "expect":"invalid"},
+  {"id":"typo", "tool":"tray.plan", "side":"input", "value":{"crop":"mint","cells":3,"cell":3}, "expect":"invalid"},
+  {"id":"ready", "tool":"tray.plan", "side":"output", "value":{"rows":[1],"state":"ready"}},
+  {"id":"held", "tool":"tray.plan", "side":"output", "value":{"rows":[6,6,6,6],"state":"held"}},
+  {"id":"bad-row", "tool":"tray.plan", "side":"output", "value":{"rows":[1,null],"state":"ready"}, "expect":"invalid"}
+]

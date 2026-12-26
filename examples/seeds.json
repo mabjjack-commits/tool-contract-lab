@@ -1,0 +1,4 @@
+[
+  {"id":"mint", "tool":"tray.plan", "side":"input", "value":{"crop":"mint","cells":12,"label":"sample"}},
+  {"id":"ready", "tool":"tray.plan", "side":"output", "value":{"rows":[6,6],"state":"ready"}}
+]
