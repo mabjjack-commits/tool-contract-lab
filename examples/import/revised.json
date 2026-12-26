@@ -1,0 +1,32 @@
+{
+  "name": "reel_cut",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "length_mm": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100.5,
+        "description": "Cut length in millimetres."
+      },
+      "grade": {
+        "type": "string",
+        "enum": [
+          "reed",
+          "linen"
+        ]
+      },
+      "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 12
+      }
+    },
+    "required": [
+      "length_mm",
+      "grade",
+      "title"
+    ],
+    "additionalProperties": false
+  }
+}

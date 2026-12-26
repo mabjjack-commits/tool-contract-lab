@@ -22,12 +22,48 @@ cases=8  baseline_mismatches=0  broken=3  newly_accepted=1  unknown_cases=0  pot
 
 3 条旧正例失效，1 条旧负例被放行。另有 4 处静态风险，可能与前面的实测变化重叠。可根据样例 ID 和字段路径定位问题，再决定修改契约还是调整 Agent。
 
-如有本地 wheel，可在虚拟环境里执行 `python3 -m pip install --no-index --no-deps path/to/tool_contract_lab-0.1.0-py3-none-any.whl`。之后可将下文的 `python3 -m tool_contract_lab` 换成 `tool-contract-lab`。离线构建需预装 pip、setuptools 58+ 和 wheel。运行测试只需 Python。
+如有本地 wheel，可在虚拟环境里执行 `python3 -m pip install --no-index --no-deps path/to/tool_contract_lab-0.2.0-py3-none-any.whl`。之后可将下文的 `python3 -m tool_contract_lab` 换成 `tool-contract-lab`。离线构建需预装 pip、setuptools 58+ 和 wheel。运行测试只需 Python。
 
 ```sh
 python3 -m pip wheel --no-index --no-build-isolation --no-deps -w dist .
 python3 -m unittest discover -s tests -v
 ```
+
+## 导入已有声明
+
+离线命令 `import` 读取**开发者显式提供的工具声明**，并从另一份 JSON 对象按工具名获取返回值 schema。单靠参数声明无法得知实现会返回什么。`--outputs` 是本地映射约定。请只提供合成或脱敏后的声明，勿传入真实请求、提示词或密钥。
+
+下面使用虚构的布料裁切工具。请从项目根目录执行，示例把结果保存在新建的临时目录中。最后一条命令会有意返回 1。
+
+```sh
+d=examples/import
+work=$(mktemp -d)
+python3 -m tool_contract_lab import openai-chat "$d/chat.json" --outputs "$d/outputs.json" > "$work/old.json"
+python3 -m tool_contract_lab import anthropic "$d/revised.json" --outputs "$d/outputs.json" > "$work/new.json"
+python3 -m tool_contract_lab check "$work/old.json" "$d/cases.json"
+python3 -m tool_contract_lab probe "$work/old.json" "$d/seeds.json" > "$work/probes.json"
+python3 -m tool_contract_lab check "$work/old.json" "$work/probes.json"
+python3 -m tool_contract_lab diff "$work/old.json" "$work/new.json" "$d/cases.json"
+```
+
+旧契约通过 4 条手写样例和 26 条自动生成的探测样例。新版拒绝原来的上限 120.5 毫米，却开始允许零长度。若用下表四种格式的旧版声明分别导入，输出的契约逐字节一致。
+
+| 显式格式 | 接受的声明 | 官方资料 |
+| --- | --- | --- |
+| [`openai-chat`](examples/import/chat.json) | 外层 `type: "function"`，内部使用 `function.name` 和 `function.parameters` | [Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) |
+| [`openai-responses`](examples/import/responses.json) | `type: "function"`、`name` 和 `parameters` 位于同一层 | [Function calling](https://developers.openai.com/api/docs/guides/function-calling) |
+| [`anthropic`](examples/import/anthropic.json) | 客户端工具的 `name` 和 `input_schema` | [Claude 工具定义](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools) |
+| [`schema`](examples/import/schema.json) | 单份独立输入 schema，根类型可为本地支持的任一类型。本例须加 `--name reel_cut`。 | [JSON Schema 注解](https://json-schema.org/understanding-json-schema/reference/annotations) |
+
+三种服务商格式都接受单个工具对象、含 1–64 个工具的数组，或仅含 `tools` 数组的对象。参数 schema 必须显式给出且根类型为对象。名称以 ASCII 字母、数字或下划线开头，后续还允许连字符。OpenAI 最长 64 字符，Anthropic 最长 96 字符。本地子集可能拒绝服务商允许的名称和选项。独立 schema 使用本地 ID 规则。返回值也按本地子集处理，允许标量根节点。参阅[返回契约映射](examples/import/outputs.json)。
+
+除了表中字段，服务商声明仅支持可选的字符串 `description` 和布尔值 `strict`，在 Chat Completions 中二者位于 `function` 内。额外字段、内置工具、缺少参数、混用格式和自定义内嵌返回声明都会报错。重复工具名、重复 JSON 键、缺失或多余的返回契约以及未知约束会导致整批被拒绝。不解析任何引用，包括本地 `$ref`。即使是 `$schema`、`oneOf`、`default`、`format`、`pattern` 和可空联合类型也会被拒绝。schema 节点上的字符串 `title` 与 `description` 作为注解移除并记录路径，业务对象中同名属性会原样保留。
+
+转换仅针对声明里写出的验证规则。工具不会向服务商发请求，也不模拟严格模式、SDK 规范化或服务端受理检查。OpenAI 设置 `strict: true` 时，每一层输入对象都必须显式禁止附加字段并要求每个属性必填。Responses 省略 `strict` 时，考虑到服务端可能自动规范化声明，本地同样要求满足这两条结构条件。导入器不会补写约束。Anthropic 的严格模式标志只记录在审计中。只改描述或严格模式标志可能改变审计记录，而转换后的契约保持不变。
+
+成功返回 0，标准输出是一份完整的 `tool-contract/v1` JSON，标准错误是一份 `tool-import/v1` JSON 审计。审计记录源格式、每个工具的路径和严格模式标志、省略的注解、源文件指纹及转换结果指纹。失败返回 2，标准输出为空，标准错误报告首个问题的错误码、来源和 JSON Pointer。省略 `--outputs` 会得到 `missing_output`。[含外部引用的示例](examples/import/unsupported.json) 会在 `/input_schema/properties/thread/$ref` 返回 `unsupported_schema`。重定向请使用新文件，确认命令成功后再替换已有契约，因为 shell 可能在命令失败前就截断目标文件。
+
+源声明、返回映射和序列化后的契约都受原文件与 schema 限制。每个源文件最多省略 256 处注解，审计上限为 1 MiB。两份输入单独都合规，合并后仍可能超限。失败时不会输出半份契约。
 
 ## 描述工具与样例
 
@@ -114,7 +150,13 @@ python3 -m tool_contract_lab check examples/v1.json probes.json
 python3 -m tool_contract_lab diff examples/v1.json examples/v2.json probes.json --json
 ```
 
-种子必须是有效样例，且**不能带 `expect`**。生成器先校验种子，随后按变换规则直接给出标签，不根据生成样例的判定结果反推标签。它保留种子，尝试错类型、缺失必填项、多余字段、部分数组长度、首个数组元素及已有属性的边界。数值边界的绝对值不超过 10¹² 且十进制指数至少为 −12 时，以 1 为步长探测，跳过整数类型的非整数边界。字符串探测上限为 512。受枚举约束的字段跳过正例边界变换。生成结果可复现，覆盖有限。比较版本时应固定同一份样例。成功时标准输出为 JSON 数组，生成失败时向标准错误写入原因并返回 2。
+种子必须是有效样例，且**不能带 `expect`**。生成器先校验种子，随后按变换规则直接给出标签，不根据生成样例的判定结果反推标签。它保留种子，尝试错类型、缺失必填项、多余字段、部分数组长度、首个数组元素及已有属性的边界。数值边界的绝对值不超过 10¹² 且十进制指数至少为 −12 时，以 1 为步长探测，跳过整数类型的非整数边界。字符串探测上限为 512。存在枚举时，用于测试枚举限制的负例必须符合类型和边界。单独测试越界时，只选取落在边界外的枚举成员。跳过枚举正例边界变换，以及会同时违反枚举的错类型变换。
+
+若非空数组种子已达到 `maxItems`，生成器会重复首个有效元素。例如整数数组上限为 1 时，种子 `[7]` 会生成 `[7,7]`。将上限放宽到 2 后，即可发现这条样例被新增放行。若上限为零且种子为空，除非元素类型为 `null`，否则没有可复制的有效元素，会跳过此项。数组未达到上限时不会自动填充。
+
+运行 `probe ... --coverage > probes.json 2> coverage.json`，成功时会另行生成 `tool-probe/v1` 摘要，其中包含跳过的目标总数，并列出最多 32 项原因、种子 ID 及 schema 路径。跳过数为零也无法证明覆盖完整。默认成功时标准错误为空。用法或生成错误均返回 2，标准错误输出诊断，标准输出为空。读取结果前请先核对退出码。
+
+从 0.1 升级时，请用**旧版契约**重新生成受影响的样例。例如旧样例 `[7,null]` 在整数数组上限放宽后仍因元素类型错误而无效。比较两个版本时请使用同一份重新生成的样例。生成器升级后，样例编号和数量可能变化。
 
 ## 资源限制与来源
 

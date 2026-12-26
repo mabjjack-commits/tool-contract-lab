@@ -1,0 +1,23 @@
+{
+  "reel_cut": {
+    "type": "object",
+    "properties": {
+      "ok": {
+        "type": "boolean"
+      },
+      "cuts": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "minItems": 1
+      }
+    },
+    "required": [
+      "ok",
+      "cuts"
+    ],
+    "additionalProperties": false
+  }
+}

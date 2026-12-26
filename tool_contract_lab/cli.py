@@ -5,7 +5,8 @@ import json
 import sys
 
 from .data import Problem, fingerprint, load
-from .probe import generate
+from .importer import FORMATS, convert
+from .probe import Coverage, generate
 from .report import analyze, error_report, human
 from .schema import cases, contract
 
@@ -15,10 +16,17 @@ class Parser(argparse.ArgumentParser):
         raise Problem("usage", message[:512])
 
 
+class Once(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        if getattr(namespace, self.dest, None) is not None:
+            parser.error(f"Repeated {option_string}")
+        setattr(namespace, self.dest, values)
+
+
 def parser():
     root = Parser(prog="tool-contract-lab", allow_abbrev=False,
                   description="Check local JSON snapshots of tool arguments and results.")
-    root.add_argument("--version", action="version", version="%(prog)s 0.1.0")
+    root.add_argument("--version", action="version", version="%(prog)s 0.2.0")
     modes = root.add_subparsers(dest="mode", required=True)
     for mode, help_text in (("check", "validate labeled examples"),
                             ("diff", "compare versions and optionally check examples")):
@@ -35,8 +43,17 @@ def parser():
         cmd.add_argument("--json", action="store_true", help="emit one machine-readable report")
     probe = modes.add_parser("probe", help="generate boundary cases as JSON", allow_abbrev=False)
     probe.set_defaults(json=False)
+    probe.add_argument("--coverage", action="store_true",
+                       help="write a JSON summary of skipped probes to stderr")
     probe.add_argument("baseline", help="tool-contract/v1 JSON file")
     probe.add_argument("cases", help="array of valid, unlabeled seeds")
+    bridge = modes.add_parser("import", help="convert declarations to tool-contract/v1",
+                              description="Write a complete contract to stdout and a JSON "
+                                          "audit or error to stderr.", allow_abbrev=False)
+    bridge.add_argument("format", choices=FORMATS)
+    bridge.add_argument("declarations", help="local JSON declaration file")
+    bridge.add_argument("--outputs", action=Once, help="required tool name to output schema map")
+    bridge.add_argument("--name", action=Once, help="required for a standalone schema only")
     return root
 
 
@@ -59,21 +76,36 @@ def run(args):
     new = read("candidate", contract) if args.mode == "diff" else None
     rows = read("cases", lambda data: cases(data, old)) if args.cases is not None else []
     if args.mode == "probe":
-        return generate(old, rows)
+        coverage = Coverage()
+        output = generate(old, rows, coverage)
+        if args.coverage:
+            print(json.dumps(coverage.report(), sort_keys=True), file=sys.stderr)
+        return output
     return analyze(inputs, old, new, rows, args.gate)
 
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     as_json = "--json" in argv
-    args = None
+    # Argument errors precede the parsed Namespace. Preserve artifact stream routing.
+    mode = argv[0] if argv else None
     try:
         args = parser().parse_args(argv)
+        if args.mode == "import":
+            artifact, audit = convert(args.format, args.declarations, args.outputs, args.name)
+            print(json.dumps(audit, sort_keys=True), file=sys.stderr)
+            print(artifact)
+            return 0
         as_json = args.json
         report = run(args)
     except Problem as error:
+        if mode == "import":
+            error.detail.setdefault("source", "cli")
+            report = dict(format="tool-import/v1", result="error", error=error.detail)
+            print(json.dumps(report, sort_keys=True), file=sys.stderr)
+            return 2
         report = error_report(error)
-    if args and args.mode == "probe":
+    if mode == "probe":
         if isinstance(report, str):
             print(report)
             return 0

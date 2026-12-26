@@ -1,0 +1,41 @@
+{
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "reel_cut",
+        "description": "Plan a cut on a synthetic roll of fabric.",
+        "strict": true,
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "length_mm": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 120.5,
+              "description": "Cut length in millimetres."
+            },
+            "grade": {
+              "type": "string",
+              "enum": [
+                "reed",
+                "linen"
+              ]
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 12
+            }
+          },
+          "required": [
+            "length_mm",
+            "grade",
+            "title"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  ]
+}

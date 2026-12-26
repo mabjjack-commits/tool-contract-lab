@@ -1,0 +1,11 @@
+{
+  "name": "reel_cut",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "thread": {
+        "$ref": "https://example.invalid/yarn"
+      }
+    }
+  }
+}
