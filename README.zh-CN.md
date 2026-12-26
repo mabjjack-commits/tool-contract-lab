@@ -6,7 +6,7 @@
 
 ## 直接试用
 
-在项目根目录运行，无需安装。
+在仓库根目录或解压后的源码包（sdist）根目录运行，无需安装。源码包含双语说明、MIT 许可证、14 份合成示例和测试。wheel 只用于安装命令，运行示例时请保留源码目录。
 
 ```sh
 python3 -m tool_contract_lab check examples/v1.json examples/cases.json
@@ -22,12 +22,14 @@ cases=8  baseline_mismatches=0  broken=3  newly_accepted=1  unknown_cases=0  pot
 
 3 条旧正例失效，1 条旧负例被放行。另有 4 处静态风险，可能与前面的实测变化重叠。可根据样例 ID 和字段路径定位问题，再决定修改契约还是调整 Agent。
 
-如有本地 wheel，可在虚拟环境里执行 `python3 -m pip install --no-index --no-deps path/to/tool_contract_lab-0.2.1-py3-none-any.whl`。之后可将下文的 `python3 -m tool_contract_lab` 换成 `tool-contract-lab`。离线构建需预装 pip、setuptools 58+ 和 wheel。运行测试只需 Python。
+发行版 **0.2.2** 保留 `tool-contract/v1` 和所有 v1 报告格式。运行测试只需 Python。要从源码离线构建 wheel，需预装 pip、setuptools 58+ 和 wheel。
 
 ```sh
 python3 -m pip wheel --no-index --no-build-isolation --no-deps -w dist .
 python3 -m unittest discover -s tests -v
 ```
+
+在目标虚拟环境中执行 `python3 -m pip install --no-index --no-deps dist/tool_contract_lab-0.2.2-py3-none-any.whl`。之后可将示例中的 `python3 -m tool_contract_lab` 换成 `tool-contract-lab`。
 
 ## 导入已有声明
 
@@ -138,7 +140,9 @@ python3 -m tool_contract_lab diff examples/v1.json examples/unknown.json example
 | 1 | 基线与预期不符、旧正例失效或旧负例被放行。默认 `strict` 还会因静态风险失败。`--gate observed` 必须提供样例，允许仅有静态风险。 |
 | 2 | 存在未知语义、数据格式错误、超出上限、文件读取失败或参数错误。优先级高于 1。 |
 
-`check` 和 `diff` 默认输出人读报告。追加 `--json` 后，即使失败也会在标准输出中给出一个 `tool-report/v1` 对象。`result` 取值为 `pass`、`fail`、`unknown`、`error`。错误报告用 `error` 给出错误码、路径、说明和可确定的来源。其余报告包含汇总、逐例结论、静态风险、未知规则路径和 SHA-256 指纹。样例错误路径相对 `value`，静态风险路径相对输入或输出 schema，未知规则路径相对整个契约。路径采用 JSON Pointer，空串代表根节点。
+每个选项只能指定一次。可用 `--gate observed` 或 `--gate=observed`，省略时采用 `strict`。重复选项（即使值相同）、冲突门槛或缩写（如 `--ga`）均返回 2，诊断写入标准错误，标准输出为空。使用 `--json` 时，门槛选项错误也以 JSON 形式写入标准错误。仅缺少位置参数且没有其他选项（允许单个 `--json`）时，`check` 和 `diff` 沿用标准输出错误报告。
+
+`check` 和 `diff` 默认输出人读报告。追加 `--json` 后，标准输出提供一个 `tool-report/v1` 对象，包括门槛未通过、规则未知和数据错误的情况。`result` 取值为 `pass`、`fail`、`unknown`、`error`。错误报告用 `error` 给出错误码、路径、说明和可确定的来源。其余报告包含汇总、逐例结论、静态风险、未知规则路径和 SHA-256 指纹。样例错误路径相对 `value`，静态风险路径相对输入或输出 schema，未知规则路径相对整个契约。路径采用 JSON Pointer，空串代表根节点。
 
 指纹使用紧凑、ASCII 转义、对象键排序、十进制数字规范化的 JSON。文件路径和排版空格不影响指纹。数组保留顺序，调整枚举顺序也可能改变指纹。报告指纹包含门槛和输入指纹，排除自身。报告省略样例原值，但字段名、ID 和边界仍可能可见，请仅使用合成数据。
 
@@ -164,6 +168,6 @@ python3 -m tool_contract_lab diff examples/v1.json examples/v2.json probes.json 
 
 每份契约最多包含 64 个工具、16 层 schema、每对象 64 个属性和 128 处不支持的语义。每组样例 1–256 条。单次验证最多 200,000 步，按节点、枚举项和对象字段计数。报告上限 1 MiB，每个结论最多展示 6 个问题，静态风险最多展示 128 条，超出时显示截断标记并保留完整静态计数。生成器同样受文件和样例数量限制。
 
-所有示例均为本项目原创合成。无需模型输出、生产日志、账号数据或外部数据集。附带的 GitHub Actions 仅在公开仓库的标准 Ubuntu 运行器上执行标准库测试和 CLI 冒烟检查。
+所有示例均为本项目原创合成。无需模型输出、生产日志、账号数据或外部数据集。仓库中的 GitHub Actions 仅在公开仓库的标准 Ubuntu 运行器上执行标准库测试和 CLI 冒烟检查。
 
 [MIT 许可证](LICENSE)
