@@ -22,7 +22,7 @@ cases=8  baseline_mismatches=0  broken=3  newly_accepted=1  unknown_cases=0  pot
 
 The four potential risks are static findings. They may overlap with observed changes. Inspect the affected examples and the schema paths before deciding whether to change the agent or the contract.
 
-For an installed command, run `python3 -m pip install --no-index --no-deps path/to/tool_contract_lab-0.2.0-py3-none-any.whl` in a virtual environment with a local wheel. Replace `python3 -m tool_contract_lab` below with `tool-contract-lab`. To build a wheel offline, use an environment with pip, setuptools 58+ and wheel already installed.
+For an installed command, run `python3 -m pip install --no-index --no-deps path/to/tool_contract_lab-0.2.1-py3-none-any.whl` in a virtual environment with a local wheel. Replace `python3 -m tool_contract_lab` below with `tool-contract-lab`. To build a wheel offline, use an environment with pip, setuptools 58+ and wheel already installed.
 
 ```sh
 python3 -m pip wheel --no-index --no-build-isolation --no-deps -w dist .
