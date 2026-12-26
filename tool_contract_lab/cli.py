@@ -17,16 +17,18 @@ class Parser(argparse.ArgumentParser):
 
 
 class Once(argparse.Action):
+    """Use None for absence so even an explicit default counts as an occurrence."""
+
     def __call__(self, parser, namespace, values, option_string=None):
         if getattr(namespace, self.dest, None) is not None:
             parser.error(f"Repeated {option_string}")
-        setattr(namespace, self.dest, values)
+        setattr(namespace, self.dest, self.const if self.nargs == 0 else values)
 
 
 def parser():
     root = Parser(prog="tool-contract-lab", allow_abbrev=False,
                   description="Check local JSON snapshots of tool arguments and results.")
-    root.add_argument("--version", action="version", version="%(prog)s 0.2.1")
+    root.add_argument("--version", action="version", version="%(prog)s 0.2.2")
     modes = root.add_subparsers(dest="mode", required=True)
     for mode, help_text in (("check", "validate labeled examples"),
                             ("diff", "compare versions and optionally check examples")):
@@ -34,16 +36,17 @@ def parser():
         cmd.add_argument("baseline", help="tool-contract/v1 JSON file")
         if mode == "diff":
             cmd.add_argument("candidate", help="proposed tool-contract/v1 file")
-            cmd.add_argument("--gate", choices=("strict", "observed"), default="strict",
+            cmd.add_argument("--gate", action=Once, choices=("strict", "observed"),
                              help="observed allows static risks (default: strict)")
             cmd.add_argument("cases", nargs="?", help="optional JSON example array")
         else:
             cmd.set_defaults(gate="strict")
             cmd.add_argument("cases", help="JSON example array")
-        cmd.add_argument("--json", action="store_true", help="emit one machine-readable report")
+        cmd.add_argument("--json", action=Once, nargs=0, const=True,
+                         help="emit one machine-readable report")
     probe = modes.add_parser("probe", help="generate boundary cases as JSON", allow_abbrev=False)
     probe.set_defaults(json=False)
-    probe.add_argument("--coverage", action="store_true",
+    probe.add_argument("--coverage", action=Once, nargs=0, const=True,
                        help="write a JSON summary of skipped probes to stderr")
     probe.add_argument("baseline", help="tool-contract/v1 JSON file")
     probe.add_argument("cases", help="array of valid, unlabeled seeds")
@@ -81,12 +84,13 @@ def run(args):
         if args.coverage:
             print(json.dumps(coverage.report(), sort_keys=True), file=sys.stderr)
         return output
-    return analyze(inputs, old, new, rows, args.gate)
+    return analyze(inputs, old, new, rows, args.gate or "strict")
 
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
-    as_json = "--json" in argv
+    stream = sys.stdout
+    args = None
     # Argument errors precede the parsed Namespace. Preserve artifact stream routing.
     mode = argv[0] if argv else None
     try:
@@ -104,6 +108,14 @@ def main(argv=None):
             report = dict(format="tool-import/v1", result="error", error=error.detail)
             print(json.dumps(report, sort_keys=True), file=sys.stderr)
             return 2
+        if args is None:
+            # On parse failure, retain positional error reports on stdout
+            # with no flags or a single --json. Ignore paths after --.
+            options = argv[:argv.index("--")] if "--" in argv else argv
+            flags = [item for item in options if item.startswith("-") and item != "-"]
+            as_json = "--json" in flags
+            if flags and flags != ["--json"]:
+                stream = sys.stderr
         report = error_report(error)
     if mode == "probe":
         if isinstance(report, str):
@@ -111,5 +123,6 @@ def main(argv=None):
             return 0
         print(human(report), file=sys.stderr)
         return 2
-    print(json.dumps(report, ensure_ascii=True, sort_keys=True) if as_json else human(report))
+    print(json.dumps(report, ensure_ascii=True, sort_keys=True) if as_json else human(report),
+          file=stream)
     return report["exit"]
