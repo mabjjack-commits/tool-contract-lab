@@ -26,7 +26,7 @@ class Once(argparse.Action):
 def parser():
     root = Parser(prog="tool-contract-lab", allow_abbrev=False,
                   description="Check local JSON snapshots of tool arguments and results.")
-    root.add_argument("--version", action="version", version="%(prog)s 0.2.0")
+    root.add_argument("--version", action="version", version="%(prog)s 0.2.1")
     modes = root.add_subparsers(dest="mode", required=True)
     for mode, help_text in (("check", "validate labeled examples"),
                             ("diff", "compare versions and optionally check examples")):
