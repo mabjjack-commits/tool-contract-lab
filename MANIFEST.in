@@ -1,0 +1,34 @@
+# Rebuild the source list explicitly. Local snapshots and scratch tests
+# may live next to the examples, even under names matching test*.py.
+global-exclude *
+include MANIFEST.in pyproject.toml setup.cfg LICENSE README.md README.zh-CN.md
+include examples/cases.json
+include examples/import/anthropic.json
+include examples/import/cases.json
+include examples/import/chat.json
+include examples/import/outputs.json
+include examples/import/responses.json
+include examples/import/revised.json
+include examples/import/schema.json
+include examples/import/seeds.json
+include examples/import/unsupported.json
+include examples/seeds.json
+include examples/unknown.json
+include examples/v1.json
+include examples/v2.json
+include tests/test_cli.py
+include tests/test_decimal_roundtrip.py
+include tests/test_engine.py
+include tests/test_import.py
+include tests/test_probe_regressions.py
+include tests/test_release.py
+include tool_contract_lab/__init__.py
+include tool_contract_lab/__main__.py
+include tool_contract_lab/cli.py
+include tool_contract_lab/compare.py
+include tool_contract_lab/data.py
+include tool_contract_lab/importer.py
+include tool_contract_lab/probe.py
+include tool_contract_lab/report.py
+include tool_contract_lab/schema.py
+include tool_contract_lab/validate.py

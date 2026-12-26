@@ -4,9 +4,9 @@
 
 Catch a renamed argument, a missing result field or a newly accepted negative example before wiring a tool into an agent. **Tool Contract Lab** compares local JSON contracts with synthetic input and output snapshots. It never runs tools, resolves references, executes configuration, contacts a model or opens a network connection.
 
-## Try it in a checkout
+## Quick start
 
-No installation is needed. Run from the project root.
+Run from the root of a checkout or unpacked source distribution (sdist). No installation is needed. The source includes both READMEs, the MIT license, 14 synthetic example files and the tests. The wheel installs the command. Keep the source directory for the examples.
 
 ```sh
 python3 -m tool_contract_lab check examples/v1.json examples/cases.json
@@ -22,18 +22,20 @@ cases=8  baseline_mismatches=0  broken=3  newly_accepted=1  unknown_cases=0  pot
 
 The four potential risks are static findings. They may overlap with observed changes. Inspect the affected examples and the schema paths before deciding whether to change the agent or the contract.
 
-For an installed command, run `python3 -m pip install --no-index --no-deps path/to/tool_contract_lab-0.2.1-py3-none-any.whl` in a virtual environment with a local wheel. Replace `python3 -m tool_contract_lab` below with `tool-contract-lab`. To build a wheel offline, use an environment with pip, setuptools 58+ and wheel already installed.
+Release **0.2.2** keeps `tool-contract/v1` and the v1 report formats. Tests need only Python. To build a wheel offline, use an environment with pip, setuptools 58+ and wheel already installed.
 
 ```sh
 python3 -m pip wheel --no-index --no-build-isolation --no-deps -w dist .
 python3 -m unittest discover -s tests -v
 ```
 
+In the target virtual environment, run `python3 -m pip install --no-index --no-deps dist/tool_contract_lab-0.2.2-py3-none-any.whl`. You can then replace `python3 -m tool_contract_lab` in the examples with `tool-contract-lab`.
+
 ## Import an existing declaration
 
 The offline `import` command reads a **developer-supplied tool declaration** and a separate JSON object mapping every tool name to its output schema. A declaration of arguments alone cannot tell us what the implementation returns. `--outputs` is a local convention. Keep both files free of real requests, prompts and secrets.
 
-Try the fictional fabric cutter. Each command runs from the checkout, using a fresh temporary directory. The last command intentionally exits 1.
+Try the fictional fabric cutter. Each command runs from the source directory, using a fresh temporary directory. The last command intentionally exits 1.
 
 ```sh
 d=examples/import
@@ -138,7 +140,9 @@ python3 -m tool_contract_lab diff examples/v1.json examples/unknown.json example
 | 1 | Baseline expectation mismatch, observed break or newly accepted example. Default `strict` also fails on potential risks. `--gate observed` requires examples and allows static findings. |
 | 2 | Unknown semantics, malformed data, exceeded limit, I/O or usage error. Takes precedence over 1. |
 
-`check` and `diff` print a human report by default. Append `--json` for one `tool-report/v1` object on stdout, including on failure. The `result` is `pass`, `fail`, `unknown` or `error`. Errors have an `error` object with a code, path, message and source when known. Other reports include counts, per-example verdicts, static findings, unsupported paths and SHA-256 fingerprints. Example issue paths are JSON Pointers relative to the value, static paths relative to the side schema, unsupported paths relative to the contract. The empty pointer is the root.
+Supply each option at most once. Both `--gate observed` and `--gate=observed` work. Omitting the gate selects `strict`. Repeated options (even with the same value), conflicting gates and abbreviations such as `--ga` exit 2 with a diagnostic on stderr and empty stdout. With `--json`, gate option errors use JSON on stderr. For missing positional arguments with no options except an optional single `--json`, `check` and `diff` retain the error report on stdout.
+
+`check` and `diff` print a human report by default. Append `--json` for one `tool-report/v1` object on stdout, including gate failures, unknown semantics and data errors. The `result` is `pass`, `fail`, `unknown` or `error`. Errors have an `error` object with a code, path, message and source when known. Other reports include counts, per-example verdicts, static findings, unsupported paths and SHA-256 fingerprints. Example issue paths are JSON Pointers relative to the value, static paths relative to the side schema, unsupported paths relative to the contract. The empty pointer is the root.
 
 Fingerprints use ASCII-escaped compact JSON, sorted object keys, normalized decimal numbers and preserved array order. They ignore file paths and whitespace. The report digest excludes itself and includes the selected gate and input digests. Changing an array's order, even an enum, can change a digest. Reports omit raw snapshot values but can reveal field names, IDs and limits. Use synthetic data only.
 
@@ -164,6 +168,6 @@ Each UTF-8 regular file is limited to 512 KiB, 48 nested containers, 20,000 JSON
 
 Each contract supports up to 64 tools, 16 schema levels, 64 properties per object and 128 unsupported findings. A suite contains 1–256 examples. A run has 200,000 validation steps, counting visited schemas, enumerations and object fields. Reports reserve 1 MiB, showing six issues per verdict and 128 static findings with explicit overflow flags and full static counts. Generation respects the same file and case limits.
 
-All fixtures were written for this project. No model outputs, production logs, account data or external datasets are needed. The included workflow runs the standard library suite and CLI smoke checks on a standard Ubuntu runner for public repositories only.
+All fixtures were written for this project. No model outputs, production logs, account data or external datasets are needed. The repository workflow runs the standard library suite and CLI smoke checks on a standard Ubuntu runner for public repositories only.
 
 [MIT License](LICENSE)
