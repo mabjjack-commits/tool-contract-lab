@@ -20,3 +20,22 @@ jobs:
           python3 -m tool_contract_lab check examples/v1.json examples/cases.json
           python3 -m tool_contract_lab probe examples/v1.json examples/seeds.json > "$RUNNER_TEMP/cases.json"
           python3 -m tool_contract_lab check examples/v1.json "$RUNNER_TEMP/cases.json" --json
+      - name: Import declarations and exercise both CI failure codes
+        shell: bash
+        run: |
+          set -eu
+          d=examples/import
+          old="$RUNNER_TEMP/old.json"
+          new="$RUNNER_TEMP/new.json"
+          python3 -m tool_contract_lab import openai-chat "$d/chat.json" --outputs "$d/outputs.json" > "$old"
+          python3 -m tool_contract_lab import anthropic "$d/revised.json" --outputs "$d/outputs.json" > "$new"
+          python3 -m tool_contract_lab check "$old" "$d/cases.json"
+          python3 -m tool_contract_lab probe "$old" "$d/seeds.json" > "$RUNNER_TEMP/probes.json"
+          python3 -m tool_contract_lab check "$old" "$RUNNER_TEMP/probes.json"
+          diff_exit=0
+          python3 -m tool_contract_lab diff "$old" "$new" "$d/cases.json" || diff_exit=$?
+          test "$diff_exit" -eq 1
+          import_exit=0
+          python3 -m tool_contract_lab import anthropic "$d/unsupported.json" --outputs "$d/outputs.json" > "$RUNNER_TEMP/rejected.json" || import_exit=$?
+          test "$import_exit" -eq 2
+          test ! -s "$RUNNER_TEMP/rejected.json"
