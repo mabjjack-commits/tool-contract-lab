@@ -22,12 +22,48 @@ cases=8  baseline_mismatches=0  broken=3  newly_accepted=1  unknown_cases=0  pot
 
 The four potential risks are static findings. They may overlap with observed changes. Inspect the affected examples and the schema paths before deciding whether to change the agent or the contract.
 
-For an installed command, run `python3 -m pip install --no-index --no-deps path/to/tool_contract_lab-0.1.0-py3-none-any.whl` in a virtual environment with a local wheel. Replace `python3 -m tool_contract_lab` below with `tool-contract-lab`. To build a wheel offline, use an environment with pip, setuptools 58+ and wheel already installed.
+For an installed command, run `python3 -m pip install --no-index --no-deps path/to/tool_contract_lab-0.2.0-py3-none-any.whl` in a virtual environment with a local wheel. Replace `python3 -m tool_contract_lab` below with `tool-contract-lab`. To build a wheel offline, use an environment with pip, setuptools 58+ and wheel already installed.
 
 ```sh
 python3 -m pip wheel --no-index --no-build-isolation --no-deps -w dist .
 python3 -m unittest discover -s tests -v
 ```
+
+## Import an existing declaration
+
+The offline `import` command reads a **developer-supplied tool declaration** and a separate JSON object mapping every tool name to its output schema. A declaration of arguments alone cannot tell us what the implementation returns. `--outputs` is a local convention. Keep both files free of real requests, prompts and secrets.
+
+Try the fictional fabric cutter. Each command runs from the checkout, using a fresh temporary directory. The last command intentionally exits 1.
+
+```sh
+d=examples/import
+work=$(mktemp -d)
+python3 -m tool_contract_lab import openai-chat "$d/chat.json" --outputs "$d/outputs.json" > "$work/old.json"
+python3 -m tool_contract_lab import anthropic "$d/revised.json" --outputs "$d/outputs.json" > "$work/new.json"
+python3 -m tool_contract_lab check "$work/old.json" "$d/cases.json"
+python3 -m tool_contract_lab probe "$work/old.json" "$d/seeds.json" > "$work/probes.json"
+python3 -m tool_contract_lab check "$work/old.json" "$work/probes.json"
+python3 -m tool_contract_lab diff "$work/old.json" "$work/new.json" "$d/cases.json"
+```
+
+The original contract passes four examples and 26 generated probes. The revised declaration rejects the previous maximum of 120.5 mm and admits zero. The unchanged [Anthropic example](examples/import/anthropic.json) and the two other formats below reproduce the original contract byte for byte.
+
+| Explicit format | Accepted declaration | Official reference |
+| --- | --- | --- |
+| [`openai-chat`](examples/import/chat.json) | `type: "function"` with nested `function.name` and `function.parameters` | [Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) |
+| [`openai-responses`](examples/import/responses.json) | `type: "function"`, `name` and `parameters` on the same object | [Function calling](https://developers.openai.com/api/docs/guides/function-calling) |
+| [`anthropic`](examples/import/anthropic.json) | `name` and `input_schema` for a client tool | [Claude tool definitions](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools) |
+| [`schema`](examples/import/schema.json) | One standalone input schema of any supported root type. Supply `--name reel_cut` for this example. | [JSON Schema annotations](https://json-schema.org/understanding-json-schema/reference/annotations) |
+
+Provider modes accept a single tool object, a list of 1–64 such objects, or a wrapper containing only a `tools` list. Supply the arguments schema explicitly with an object root. The input name must start with an ASCII letter, digit or underscore, followed by those characters or hyphens, up to 64 characters for OpenAI or 96 for Anthropic. The local subset can exclude provider-valid names or options. Standalone schemas use the ordinary local ID rules. Output types follow the same local subset, including scalar roots. See the [output schema map](examples/import/outputs.json).
+
+Only optional string `description` and boolean `strict` are accepted alongside the listed provider fields, inside `function` for Chat Completions. Other envelope fields, built-in tools, omitted parameters, mixed formats and inline output extensions fail. Duplicate names, duplicate JSON keys, missing or extra output schemas and unrecognized constraints reject the entire batch. No reference, including a local `$ref`, is resolved. Even `$schema`, `oneOf`, `default`, `format`, `pattern` and nullable unions are unsupported. A string `title` or `description` at a schema node is recorded by pointer and removed as an annotation. Properties with those names remain intact.
+
+**Scope.** Only the supplied validation rules are converted. No provider request, strict-mode emulation, SDK normalization or provider acceptance test occurs. For OpenAI `strict: true`, every input object must already disallow extra fields and require every property. This same conservative check applies when Responses omits `strict` because the API can normalize a schema. The importer never adds those constraints. The Anthropic strict flag is recorded only. A changed description or strict flag alone can change the audit without changing the converted contract.
+
+**Streams and errors.** Exit 0 writes one complete `tool-contract/v1` JSON document to stdout and a `tool-import/v1` JSON audit to stderr. The audit identifies the source format, tool paths, strict flags, omitted annotations, source digests and converted contract fingerprint. Import failures exit 2, write no stdout and report the first detected error on stderr with a code, source and JSON Pointer. For example, omitting `--outputs` produces `missing_output`. [This reference example](examples/import/unsupported.json) produces `unsupported_schema` at `/input_schema/properties/thread/$ref`. Use a fresh path for redirection and check the exit code before replacing an existing contract. Shell redirection can truncate a destination even on failure.
+
+The ordinary file and schema limits apply to both inputs and the serialized result. Import also allows at most 256 omitted annotations per file and a 1 MiB audit. A large combined document may exceed the output limit even if both files fit separately. No partial artifact is emitted.
 
 ## Describe one or more tools
 
@@ -114,7 +150,13 @@ python3 -m tool_contract_lab check examples/v1.json probes.json
 python3 -m tool_contract_lab diff examples/v1.json examples/v2.json probes.json --json
 ```
 
-Start with valid examples **without** an `expect` key. The generator validates seeds once, then assigns expectations by construction without consulting verdicts on generated examples. It keeps each seed and tries wrong types, missing fields, forbidden extras, selected array lengths, the first array item, and bounds inside present properties. Numeric probes use a unit step for bounds of magnitude at most 10¹² with decimal exponent at least −12, skipping fractional integer bounds. String probes use bounds up to 512. Enum-constrained edges are skipped for positive mutations. This deterministic sample is deliberately incomplete. Keep the generated file fixed when comparing versions. Success writes the array to stdout, generation errors use stderr and exit 2.
+Start with valid examples **without** an `expect` key. The generator validates seeds once, then assigns expectations by construction without consulting verdicts on generated examples. It keeps each seed and tries wrong types, missing fields, forbidden extras, selected array lengths, the first array item, and bounds inside present properties. Numeric probes use a unit step for bounds of magnitude at most 10¹² with decimal exponent at least −12, skipping fractional integer bounds. String probes use bounds up to 512. For an enum, a negative membership probe must have the correct type and satisfy the bounds. To cross a bound in isolation, the generator uses an enum member beyond it if one exists. It skips positive enum edges and wrong-type mutations that would also fail the enum.
+
+When a nonempty seed array is already at `maxItems`, its first valid element is repeated. For example, a limit of 1 on integers yields `[7,7]` from `[7]`. Raising the limit to 2 now exposes a newly accepted case. An empty array at a zero limit has no element to copy, so the generator skips this probe unless the item type is `null`. It never pads a short array to reach its limit.
+
+Use `probe ... --coverage > probes.json 2> coverage.json` to get a separate `tool-probe/v1` summary on success. It counts skipped targets and shows up to 32 reasons with seed IDs and schema pointers. A count of zero cannot establish complete coverage. Without the flag, success leaves stderr empty. Usage and generation errors exit 2 with a diagnostic on stderr and empty stdout. Always check the exit status before reading either file.
+
+If upgrading from 0.1, regenerate affected probes from the **old** contract. For example, an existing `[7,null]` remains invalid for integer items even after the length limit is raised. Keep the same regenerated file for both versions. IDs and counts can change between generator releases.
 
 ## Resource limits and provenance
 
