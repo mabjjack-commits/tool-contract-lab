@@ -28,7 +28,7 @@ class Once(argparse.Action):
 def parser():
     root = Parser(prog="tool-contract-lab", allow_abbrev=False,
                   description="Check local JSON snapshots of tool arguments and results.")
-    root.add_argument("--version", action="version", version="%(prog)s 0.2.2")
+    root.add_argument("--version", action="version", version="%(prog)s 0.3.0")
     modes = root.add_subparsers(dest="mode", required=True)
     for mode, help_text in (("check", "validate labeled examples"),
                             ("diff", "compare versions and optionally check examples")):
@@ -55,7 +55,8 @@ def parser():
                                           "audit or error to stderr.", allow_abbrev=False)
     bridge.add_argument("format", choices=FORMATS)
     bridge.add_argument("declarations", help="local JSON declaration file")
-    bridge.add_argument("--outputs", action=Once, help="required tool name to output schema map")
+    bridge.add_argument("--outputs", action=Once,
+                        help="map tool names to output schemas (MCP: only missing outputs)")
     bridge.add_argument("--name", action=Once, help="required for a standalone schema only")
     return root
 
