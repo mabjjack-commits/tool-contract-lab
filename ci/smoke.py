@@ -55,6 +55,19 @@ def smoke(work):
                examples / "cases.json", "--json", code=1)
     assert json.loads(diff.stdout)["summary"]["broken"] == 3
 
+    mcp = ROOT / "docs" / "mcp"
+    for stage in ("before", "after"):
+        converted = run("import", "mcp", mcp / (stage + ".json"),
+                        "--outputs", mcp / "outputs.json")
+        (work / (stage + ".json")).write_bytes(converted.stdout)
+    probes = run("probe", "before.json", mcp / "seeds.json")
+    (work / "probes.json").write_bytes(probes.stdout)
+    run("check", "before.json", "probes.json")
+    delta = run("diff", "before.json", "after.json", "probes.json",
+                "--gate", "observed", "--json", code=1)
+    summary = json.loads(delta.stdout)["summary"]
+    assert summary["broken"] == summary["newly_accepted"] == 1
+
     # Adjacent coefficients beyond Decimal's default precision also tie as floats.
     bound = "0.1" + "0" * 27 + "1"
     above = bound[:-1] + "2"
