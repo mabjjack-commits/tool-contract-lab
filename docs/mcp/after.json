@@ -1,0 +1,28 @@
+{
+  "resultType": "complete",
+  "ttlMs": 0,
+  "cacheScope": "private",
+  "tools": [
+    {
+      "name": "loom.palette",
+      "title": "Thread palette",
+      "annotations": {"readOnlyHint": true},
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {"spools": {"type": "integer", "minimum": 1, "maximum": 6}},
+        "required": ["spools"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "array",
+        "items": {"type": "string", "minLength": 1},
+        "maxItems": 3
+      }
+    },
+    {
+      "name": "loom.stock",
+      "inputSchema": {"type": "object", "additionalProperties": false}
+    }
+  ]
+}

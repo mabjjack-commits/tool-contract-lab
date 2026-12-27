@@ -34,9 +34,9 @@ python3 -m tool_contract_lab check examples/v1.json examples/cases.json
 
 ## 可选安装
 
-源码包包含 14 份合成示例、测试、双语说明和 MIT 许可证。再分发代码时请保留版权和许可声明。安装 wheel 后仍需保留源码目录才能使用示例。
+源码包包含 `examples/` 下的 14 份示例、`docs/mcp/` 下的 4 份 MCP 合成数据、测试、双语说明和 MIT 许可证。再分发代码时请保留版权和许可声明。安装 wheel 后仍需保留源码目录才能使用示例。
 
-要在新虚拟环境中安装命令，在仓库根目录执行以下步骤。需要 `venv` 和 pip，构建可能联网获取依赖。预期版本为 `tool-contract-lab 0.2.2`。
+要在新虚拟环境中安装命令，在仓库根目录执行以下步骤。需要 `venv` 和 pip，构建可能联网获取依赖。预期版本为 `tool-contract-lab 0.3.0`。
 
 ```sh
 python3 -m venv .venv
@@ -48,7 +48,7 @@ python3 -m venv .venv
 
 ```sh
 python3 -m pip wheel --no-index --no-build-isolation --no-deps -w dist .
-python3 -m pip install --no-index --no-deps dist/tool_contract_lab-0.2.2-py3-none-any.whl
+python3 -m pip install --no-index --no-deps dist/tool_contract_lab-0.3.0-py3-none-any.whl
 tool-contract-lab --version
 ```
 
@@ -81,7 +81,17 @@ python3 -m tool_contract_lab check "$work/fixed.json" "$work/dill.json"
 
 预期 `diff | PASS | gate=strict`，`broken`、`newly_accepted`、`potential` 均为 0，退出 **0**。第二次检查显示 `dill tray.plan.input expect=valid valid [ok]`。接入前还需验证实际工具。这里的 JSON 编辑只涉及整数和字符串，处理高精度小数时请避免默认浮点解码。
 
-## 导入已有声明
+## 导入 MCP 工具列表
+
+0.3.0 版可离线导入完整的 `tools/list` 结果或 JSON-RPC 成功响应。每个工具须提供对象根 `inputSchema`。返回契约可用内嵌的 `outputSchema`，仅缺失时用本地映射补齐。输出样例只填 `structuredContent` 的值。仍有下一页、重复声明返回契约或存在不支持的约束时，整批拒绝。程序无法发现遗漏的前页，也无法验证服务器行为。
+
+```sh
+python3 -m tool_contract_lab import mcp docs/mcp/before.json --outputs docs/mcp/outputs.json
+```
+
+标准输出写契约，标准错误流写审计。[双版本对比教程](docs/mcp/README.zh-CN.md)用 diff 和 probe 找出一条被新版拒绝的输入及一条新版开始接受的输出，并列出支持的 MCP 结构和 JSON Schema 子集。
+
+## 导入 OpenAI、Anthropic 或独立声明
 
 离线命令 `import` 读取**开发者显式提供的工具声明**，并从另一份 JSON 对象按工具名获取返回值 schema。单靠参数声明无法得知实现会返回什么。`--outputs` 是本地映射约定。请只提供合成或脱敏后的声明，勿传入真实请求、提示词或密钥。
 

@@ -1,0 +1,6 @@
+[
+  {"id":"batch", "tool":"loom.palette", "side":"input", "value":{"spools":4}},
+  {"id":"colors", "tool":"loom.palette", "side":"output", "value":["rust","mint"]},
+  {"id":"empty", "tool":"loom.stock", "side":"input", "value":{}},
+  {"id":"stock", "tool":"loom.stock", "side":"output", "value":{"available":true}}
+]

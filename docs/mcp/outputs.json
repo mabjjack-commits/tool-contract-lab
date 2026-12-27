@@ -1,0 +1,8 @@
+{
+  "loom.stock": {
+    "type": "object",
+    "properties": {"available": {"type": "boolean"}},
+    "required": ["available"],
+    "additionalProperties": false
+  }
+}
