@@ -1,35 +1,85 @@
 # Tool Contract Lab
 
-[English](README.md) · Python 3.9+ · MIT · 运行时仅用标准库
+[English](README.md) · Python 3.9+ · [MIT](LICENSE) · 运行时仅用标准库
 
 把新工具接入 Agent 前，先检查参数名、必填字段、返回结构和边界条件。版本更新后，原来有效的请求可能失效，原来应拒绝的值也可能被放行。Tool Contract Lab 用本地 JSON 契约和合成样例找出这些变化。整个过程离线运行，不执行工具或配置中的指令，不解析外部引用，不访问模型或网络。
 
 ## 直接试用
 
-在仓库根目录或解压后的源码包（sdist）根目录运行，无需安装。源码包含双语说明、MIT 许可证、14 份合成示例和测试。wheel 只用于安装命令，运行示例时请保留源码目录。
+用 Git 获取仓库后即可离线运行，无需安装或账号。已解压源码包的读者可直接在源码根目录运行。以下示例使用 macOS 或 Linux 的 shell，Windows 可将单行命令中的 `python3` 换成 `py -3`。
 
 ```sh
-python3 -m tool_contract_lab check examples/v1.json examples/cases.json
-python3 -m tool_contract_lab diff examples/v1.json examples/v2.json examples/cases.json
+git clone https://github.com/mabjjack-commits/tool-contract-lab.git
+cd tool-contract-lab
 ```
 
-第一条命令的 8 条样例全部符合预期。第二条命令故意返回 **1**。示例模拟一个育苗盘规划工具。新版不再接受鼠尾草，把穴位上限降至 16，允许零个穴位，还把返回行数限制为三行。新版增加的 `pending` 状态也可能让只认识 `held` 和 `ready` 的旧客户端出错。
+**先找出新版破坏了什么。** 在交互终端单独运行，预期退出 **1**。
+
+```sh
+python3 -m tool_contract_lab diff examples/v1.json examples/v2.json examples/cases.json
+```
 
 ```text
 diff | FAIL | gate=strict
 cases=8  baseline_mismatches=0  broken=3  newly_accepted=1  unknown_cases=0  potential=4  unsupported=0
 ```
 
-3 条旧正例失效，1 条旧负例被放行。另有 4 处静态风险，可能与前面的实测变化重叠。可根据样例 ID 和字段路径定位问题，再决定修改契约还是调整 Agent。
+育苗盘规划器拒绝了鼠尾草（`sage`）、24 个穴位（`full`）和四行结果（`held`），却放行了零穴位（`empty`）。静态检查还发现旧客户端可能无法处理 `pending`。4 项静态风险和样例变化可能重叠。
 
-发行版 **0.2.2** 保留 `tool-contract/v1` 和所有 v1 报告格式。运行测试只需 Python。要从源码离线构建 wheel，需预装 pip、setuptools 58+ 和 wheel。
+**暂缓切换，复查原契约。** 保留 v1 时，8 条样例都应符合预期，显示 `check | PASS | gate=strict`，退出 **0**。这一步只确认回退方案。继续看[如何修改 v2 并用原门槛复查](#验证一次兼容修改)。
+
+```sh
+python3 -m tool_contract_lab check examples/v1.json examples/cases.json
+```
+
+## 可选安装
+
+源码包包含 14 份合成示例、测试、双语说明和 MIT 许可证。再分发代码时请保留版权和许可声明。安装 wheel 后仍需保留源码目录才能使用示例。
+
+要在新虚拟环境中安装命令，在仓库根目录执行以下步骤。需要 `venv` 和 pip，构建可能联网获取依赖。预期版本为 `tool-contract-lab 0.2.2`。
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install .
+.venv/bin/tool-contract-lab --version
+```
+
+已有独立且已激活的环境，并预装 pip、setuptools 58+ 和 wheel 时，也可离线构建安装。
 
 ```sh
 python3 -m pip wheel --no-index --no-build-isolation --no-deps -w dist .
-python3 -m unittest discover -s tests -v
+python3 -m pip install --no-index --no-deps dist/tool_contract_lab-0.2.2-py3-none-any.whl
+tool-contract-lab --version
 ```
 
-在目标虚拟环境中执行 `python3 -m pip install --no-index --no-deps dist/tool_contract_lab-0.2.2-py3-none-any.whl`。之后可将示例中的 `python3 -m tool_contract_lab` 换成 `tool-contract-lab`。
+运行时仅需标准库，契约和报告沿用 v1 格式。测试命令为 `python3 -m unittest discover -s tests -v`。完整仓库另提供 `python3 -I ci/smoke.py`，使用 CPython 3.11–3.13，按哈希安装构建工具，再从源码包构建 wheel 并隔离安装。
+
+## 验证一次兼容修改
+
+假设希望增加莳萝（`dill`），同时保持原有约束。先修正 v2 的临时副本，用同一批样例和严格门槛复查，再单独检查新作物。
+
+```sh
+work=$(mktemp -d) &&
+python3 - "$work" <<'PY' &&
+import json, sys
+from pathlib import Path
+doc = json.loads(Path("examples/v2.json").read_text(encoding="utf-8"))
+tool = doc["tools"]["tray.plan"]
+inputs, outputs = tool["input"]["properties"], tool["output"]["properties"]
+inputs["crop"]["enum"].extend(["sage", "dill"])
+inputs["cells"].update(minimum=1, maximum=24)
+outputs["rows"]["maxItems"] = 4
+outputs["state"]["enum"].remove("pending")
+folder = Path(sys.argv[1])
+(folder / "fixed.json").write_text(json.dumps(doc), encoding="utf-8")
+new = {"id": "dill", "tool": "tray.plan", "side": "input", "value": {"crop": "dill", "cells": 1}}
+(folder / "dill.json").write_text(json.dumps([new]), encoding="utf-8")
+PY
+python3 -m tool_contract_lab diff examples/v1.json "$work/fixed.json" examples/cases.json &&
+python3 -m tool_contract_lab check "$work/fixed.json" "$work/dill.json"
+```
+
+预期 `diff | PASS | gate=strict`，`broken`、`newly_accepted`、`potential` 均为 0，退出 **0**。第二次检查显示 `dill tray.plan.input expect=valid valid [ok]`。接入前还需验证实际工具。这里的 JSON 编辑只涉及整数和字符串，处理高精度小数时请避免默认浮点解码。
 
 ## 导入已有声明
 
@@ -105,6 +155,7 @@ python3 -m tool_contract_lab check tools.json cases.json --json
 ### 契约范围
 
 `tool-contract/v1` 借用了 JSON Schema 的少量关键字，未实现完整规范。每个受支持的节点都需声明一个明确的 `type`。递归检查时不做隐式类型转换。
+一组[可选对照实验](https://github.com/mabjjack-commits/tool-contract-lab/blob/c41a57f28a353f464b57b08c4808e8e00ea61b59/reference/README.zh-CN.md)使用了 12 份声明和 78 条合成输入。按十进制精确解析时，Tool Contract Lab 0.2.2 与 `python-jsonschema` 4.26.0 的 78 项判定全部一致。参考端改用 Python 默认 JSON 解码器后，11 项判定发生变化。实验仅覆盖双方共同支持的子集。
 
 | 类型 | 支持的约束 |
 | --- | --- |
@@ -168,6 +219,6 @@ python3 -m tool_contract_lab diff examples/v1.json examples/v2.json probes.json 
 
 每份契约最多包含 64 个工具、16 层 schema、每对象 64 个属性和 128 处不支持的语义。每组样例 1–256 条。单次验证最多 200,000 步，按节点、枚举项和对象字段计数。报告上限 1 MiB，每个结论最多展示 6 个问题，静态风险最多展示 128 条，超出时显示截断标记并保留完整静态计数。生成器同样受文件和样例数量限制。
 
-所有示例均为本项目原创合成。无需模型输出、生产日志、账号数据或外部数据集。仓库中的 GitHub Actions 仅在公开仓库的标准 Ubuntu 运行器上执行标准库测试和 CLI 冒烟检查。
+所有示例均为本项目原创合成。无需模型输出、生产日志、账号数据或外部数据集。仓库的 [CI](https://github.com/mabjjack-commits/tool-contract-lab/actions/workflows/test.yml) 在 Ubuntu 24.04、Windows Server 2025 和 Intel 版 macOS 15 上验证测试套件和安装后的 CLI，额外的 shell 示例只在 Ubuntu 运行。
 
 [MIT 许可证](LICENSE)
