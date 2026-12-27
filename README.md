@@ -34,9 +34,9 @@ python3 -m tool_contract_lab check examples/v1.json examples/cases.json
 
 ## Optional installation
 
-The source distribution includes 14 synthetic examples, tests, both guides and the MIT license. Retain the copyright and permission notice when redistributing the code. Keep the source directory for the examples after installing the wheel.
+The source distribution includes 14 files under `examples/`, four synthetic MCP fixtures under `docs/mcp/`, tests, both guides and the MIT license. Retain the copyright and permission notice when redistributing the code. Keep the source directory for the examples after installing the wheel.
 
-For a console command, run these steps in a fresh checkout with `venv` and pip. This may download build dependencies. Expect `tool-contract-lab 0.2.2`.
+For a console command, run these steps in a fresh checkout with `venv` and pip. This may download build dependencies. Expect `tool-contract-lab 0.3.0`.
 
 ```sh
 python3 -m venv .venv
@@ -48,7 +48,7 @@ For an offline build and install, use a separate activated environment with pip,
 
 ```sh
 python3 -m pip wheel --no-index --no-build-isolation --no-deps -w dist .
-python3 -m pip install --no-index --no-deps dist/tool_contract_lab-0.2.2-py3-none-any.whl
+python3 -m pip install --no-index --no-deps dist/tool_contract_lab-0.3.0-py3-none-any.whl
 tool-contract-lab --version
 ```
 
@@ -81,7 +81,17 @@ python3 -m tool_contract_lab check "$work/fixed.json" "$work/dill.json"
 
 Expect `diff | PASS | gate=strict`, zero `broken`, `newly_accepted` and `potential` findings, and exit **0**. The second check should show `dill tray.plan.input expect=valid valid [ok]`. A passing declaration still needs an implementation test. This edit uses only integers and strings for the changed fields. Avoid default float decoding for high-precision decimal bounds.
 
-## Import an existing declaration
+## Import an MCP tool list
+
+Version 0.3.0 accepts a complete offline `tools/list` result or JSON-RPC success response. For each tool, provide an object `inputSchema` and either an inline `outputSchema` or a local mapping for the missing output. Output cases use the value of `structuredContent`. The importer rejects continuations, overlapping declarations and unsupported schema rules. It cannot detect missing earlier pages or verify server behavior.
+
+```sh
+python3 -m tool_contract_lab import mcp docs/mcp/before.json --outputs docs/mcp/outputs.json
+```
+
+The contract goes to stdout and the audit to stderr. [Compare two snapshots with diff and probe](docs/mcp/README.md) to see an input rejected and a previously invalid output accepted. The guide lists the supported MCP shapes and JSON Schema subset.
+
+## Import OpenAI, Anthropic or standalone declarations
 
 The offline `import` command reads a **developer-supplied tool declaration** and a separate JSON object mapping every tool name to its output schema. A declaration of arguments alone cannot tell us what the implementation returns. `--outputs` is a local convention. Keep both files free of real requests, prompts and secrets.
 

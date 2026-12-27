@@ -2,6 +2,12 @@
 # may live next to the examples, even under names matching test*.py.
 global-exclude *
 include MANIFEST.in pyproject.toml setup.cfg LICENSE README.md README.zh-CN.md
+include docs/mcp/README.md
+include docs/mcp/README.zh-CN.md
+include docs/mcp/before.json
+include docs/mcp/after.json
+include docs/mcp/outputs.json
+include docs/mcp/seeds.json
 include examples/cases.json
 include examples/import/anthropic.json
 include examples/import/cases.json
@@ -20,6 +26,7 @@ include tests/test_cli.py
 include tests/test_decimal_roundtrip.py
 include tests/test_engine.py
 include tests/test_import.py
+include tests/test_mcp.py
 include tests/test_probe_regressions.py
 include tests/test_release.py
 include tool_contract_lab/__init__.py
