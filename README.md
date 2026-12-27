@@ -1,35 +1,85 @@
 # Tool Contract Lab
 
-[简体中文](README.zh-CN.md) · Python 3.9+ · MIT · zero runtime dependencies
+[简体中文](README.zh-CN.md) · Python 3.9+ · [MIT](LICENSE) · zero runtime dependencies
 
 Catch a renamed argument, a missing result field or a newly accepted negative example before wiring a tool into an agent. **Tool Contract Lab** compares local JSON contracts with synthetic input and output snapshots. It never runs tools, resolves references, executes configuration, contacts a model or opens a network connection.
 
 ## Quick start
 
-Run from the root of a checkout or unpacked source distribution (sdist). No installation is needed. The source includes both READMEs, the MIT license, 14 synthetic example files and the tests. The wheel installs the command. Keep the source directory for the examples.
+Fetch the repository once with Git, then run offline from its root. No account or installation required. If you have an unpacked source distribution, start there instead. Examples use a macOS or Linux shell. For single-line Python commands on Windows, replace `python3` with `py -3`.
 
 ```sh
-python3 -m tool_contract_lab check examples/v1.json examples/cases.json
-python3 -m tool_contract_lab diff examples/v1.json examples/v2.json examples/cases.json
+git clone https://github.com/mabjjack-commits/tool-contract-lab.git
+cd tool-contract-lab
 ```
 
-The first command passes all eight examples. The second intentionally exits **1**. In this fictional seed tray planner, version 2 rejects sage, limits tray size to 16, permits zero cells and caps the result at three rows. The new `pending` state could surprise a client that only handles `held` and `ready`.
+**Find the regression.** Run this separately in an interactive shell. Expect exit **1**.
+
+```sh
+python3 -m tool_contract_lab diff examples/v1.json examples/v2.json examples/cases.json
+```
 
 ```text
 diff | FAIL | gate=strict
 cases=8  baseline_mismatches=0  broken=3  newly_accepted=1  unknown_cases=0  potential=4  unsupported=0
 ```
 
-The four potential risks are static findings. They may overlap with observed changes. Inspect the affected examples and the schema paths before deciding whether to change the agent or the contract.
+The tray planner now rejects sage (`sage`), 24 cells (`full`) and four output rows (`held`), yet accepts zero cells (`empty`). Static analysis also flags `pending` as a risk for older clients. The four static risks can overlap the observed changes.
 
-Release **0.2.2** keeps `tool-contract/v1` and the v1 report formats. Tests need only Python. To build a wheel offline, use an environment with pip, setuptools 58+ and wheel already installed.
+**Check the fallback.** Keep v1 for now. Expect `check | PASS | gate=strict`, all eight expectations met and exit **0**. This checks the fallback only. To fix v2, [test a compatible revision](#test-a-compatible-revision) under the same strict gate.
+
+```sh
+python3 -m tool_contract_lab check examples/v1.json examples/cases.json
+```
+
+## Optional installation
+
+The source distribution includes 14 synthetic examples, tests, both guides and the MIT license. Retain the copyright and permission notice when redistributing the code. Keep the source directory for the examples after installing the wheel.
+
+For a console command, run these steps in a fresh checkout with `venv` and pip. This may download build dependencies. Expect `tool-contract-lab 0.2.2`.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install .
+.venv/bin/tool-contract-lab --version
+```
+
+For an offline build and install, use a separate activated environment with pip, setuptools 58+ and wheel already available.
 
 ```sh
 python3 -m pip wheel --no-index --no-build-isolation --no-deps -w dist .
-python3 -m unittest discover -s tests -v
+python3 -m pip install --no-index --no-deps dist/tool_contract_lab-0.2.2-py3-none-any.whl
+tool-contract-lab --version
 ```
 
-In the target virtual environment, run `python3 -m pip install --no-index --no-deps dist/tool_contract_lab-0.2.2-py3-none-any.whl`. You can then replace `python3 -m tool_contract_lab` in the examples with `tool-contract-lab`.
+Runtime uses only the standard library. Contract and report formats remain at v1. Run `python3 -m unittest discover -s tests -v` for the test suite. In a full checkout, `python3 -I ci/smoke.py` on CPython 3.11–3.13 installs hash-locked build tools, builds the wheel from the sdist and checks it in an isolated environment.
+
+## Test a compatible revision
+
+Suppose the goal is to add dill while preserving the original constraints. Repair a temporary copy of v2, rerun the original cases under the same strict gate, then check dill separately.
+
+```sh
+work=$(mktemp -d) &&
+python3 - "$work" <<'PY' &&
+import json, sys
+from pathlib import Path
+doc = json.loads(Path("examples/v2.json").read_text(encoding="utf-8"))
+tool = doc["tools"]["tray.plan"]
+inputs, outputs = tool["input"]["properties"], tool["output"]["properties"]
+inputs["crop"]["enum"].extend(["sage", "dill"])
+inputs["cells"].update(minimum=1, maximum=24)
+outputs["rows"]["maxItems"] = 4
+outputs["state"]["enum"].remove("pending")
+folder = Path(sys.argv[1])
+(folder / "fixed.json").write_text(json.dumps(doc), encoding="utf-8")
+new = {"id": "dill", "tool": "tray.plan", "side": "input", "value": {"crop": "dill", "cells": 1}}
+(folder / "dill.json").write_text(json.dumps([new]), encoding="utf-8")
+PY
+python3 -m tool_contract_lab diff examples/v1.json "$work/fixed.json" examples/cases.json &&
+python3 -m tool_contract_lab check "$work/fixed.json" "$work/dill.json"
+```
+
+Expect `diff | PASS | gate=strict`, zero `broken`, `newly_accepted` and `potential` findings, and exit **0**. The second check should show `dill tray.plan.input expect=valid valid [ok]`. A passing declaration still needs an implementation test. This edit uses only integers and strings for the changed fields. Avoid default float decoding for high-precision decimal bounds.
 
 ## Import an existing declaration
 
@@ -105,6 +155,7 @@ python3 -m tool_contract_lab check tools.json cases.json --json
 ### Supported dialect
 
 `tool-contract/v1` is a small, explicit dialect inspired by JSON Schema. Every supported node has a single `type`. Validation is recursive and never coerces values.
+In an [optional comparison](https://github.com/mabjjack-commits/tool-contract-lab/blob/c41a57f28a353f464b57b08c4808e8e00ea61b59/reference/README.md) on 78 synthetic inputs across 12 schemas, Tool Contract Lab 0.2.2 and `python-jsonschema` 4.26.0 agreed on all 78 with exact decimal decoding. Using Python’s default JSON decoder on the reference side changed 11 verdicts. This experiment covers only the shared subset.
 
 | Type | Supported constraints |
 | --- | --- |
@@ -168,6 +219,6 @@ Each UTF-8 regular file is limited to 512 KiB, 48 nested containers, 20,000 JSON
 
 Each contract supports up to 64 tools, 16 schema levels, 64 properties per object and 128 unsupported findings. A suite contains 1–256 examples. A run has 200,000 validation steps, counting visited schemas, enumerations and object fields. Reports reserve 1 MiB, showing six issues per verdict and 128 static findings with explicit overflow flags and full static counts. Generation respects the same file and case limits.
 
-All fixtures were written for this project. No model outputs, production logs, account data or external datasets are needed. The repository workflow runs the standard library suite and CLI smoke checks on a standard Ubuntu runner for public repositories only.
+All fixtures were written for this project. No model outputs, production logs, account data or external datasets are needed. [CI](https://github.com/mabjjack-commits/tool-contract-lab/actions/workflows/test.yml) runs the suite and installed CLI checks on Ubuntu 24.04, Windows Server 2025 and macOS 15 Intel. Additional shell examples run only on Ubuntu.
 
 [MIT License](LICENSE)
